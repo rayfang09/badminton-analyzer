@@ -4,3 +4,4 @@ node_modules/
 *.webm
 *.csv
 .DS_Store
+match-results/

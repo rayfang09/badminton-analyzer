@@ -22,3 +22,7 @@ This is a 2D early-flight estimate. It cannot recover true 3D launch speed or re
 ## Development
 
 Open this folder in VS Code. Run node --test with Node 20+ for deterministic geometry and pixel-tracking checks. The UI uses vanilla JavaScript, Canvas, HTML video, a web manifest and a service worker. When changing assets bump the cache name in web/sw.js. Only deploy web/. Keep private footage and CSV reports outside source control.
+
+## Broadcast review
+
+The separate [offline match analysis](analysis/) reproduces the Farhan–Antonsen case study from the original local MP4. It uses match-specific camera and timing annotations. It does not modify the live browser scanner.
