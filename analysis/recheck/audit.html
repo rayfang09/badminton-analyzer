@@ -213,7 +213,7 @@
   <section style="margin-bottom: 16px">
     <div class="row">
       <div>
-        <h2>Smash speed <span class="lime">· first 0.30 s</span></h2>
+        <h2>Smash speed <span class="lime">· modeled start</span></h2>
         <div id="best" style="font-size: 24px; font-weight: bold"></div>
       </div>
       <select
@@ -230,8 +230,10 @@
         The model uses court lines and posts to estimate perspective. It fits a
         3D flight with gravity, estimated contact height, court depth and air
         resistance. Only detected positions enter the fit. Repeated Finals
-        frames share one time. Speeds average the first 300 ms from the selected
-        frame. Racket contact can fall between frames.
+        frames share one time. The main figure is the fitted speed at the
+        selected start frame. The second figure averages the first 300 ms as the
+        shuttle slows down. Racket contact can fall between frames. Early gaps
+        make the start estimate especially sensitive to assumptions.
       </p>
       <p>
         Ranges show sensitivity to a one-frame timing change, assumed height and
@@ -268,7 +270,9 @@
       <div class="lime" id="stroke"></div>
       <p id="note"></p>
       <div class="bar">
-        <button id="feature"></button><button id="gap">Next gap</button>
+        <button id="feature"></button
+        ><button id="netReview" hidden>Net exchange · 11:21.70</button
+        ><button id="gap">Next gap</button>
       </div>
       <p>
         <span class="lime">● Both passes agree</span> ·
@@ -473,29 +477,35 @@
       const ranked = smashes
         .filter((o) => o.a.speed[o.s[0]])
         .map(({ a, s }) => ({ a, s, ...a.speed[s[0]] }))
-        .sort((x, y) => y.kmh - x.kmh);
+        .sort((x, y) => y.startKmh - x.startKmh);
       for (const x of ranked)
-        rank.add(new Option(fmt(x.s[0]) + " · ≈" + x.kmh + " km/h", x.s[0]));
+        rank.add(
+          new Option(fmt(x.s[0]) + " · ≈" + x.startKmh + " km/h", x.s[0]),
+        );
       if (ranked.some((x) => String(x.s[0]) === old)) rank.value = old;
       $("jump").disabled = !ranked.length;
       const show = () => {
         const x = ranked[rank.selectedIndex];
         $("best").textContent = x
-          ? "≈" + x.kmh + " km/h · " + fmt(x.s[0])
+          ? "≈" + x.startKmh + " km/h · " + fmt(x.s[0])
           : "No eligible smashes";
         $("sample").textContent = x
           ? label(x.a) +
-            " · Model range " +
-            x.low +
+            " · Start scenarios " +
+            x.startLow +
             "–" +
-            x.high +
+            x.startHigh +
             " km/h · " +
+            x.kmh +
+            " km/h average over 0.30 s · " +
+            x.firstGapMs +
+            " ms to next detection · " +
             x.samples +
             " samples · " +
             ranked.length +
             " of " +
             smashes.length +
-            " suggested smashes estimated · Sorted by estimated average"
+            " suggested smashes estimated · Sorted by modeled start, not verified impact speed"
           : "";
       };
       rank.onchange = show;
@@ -513,8 +523,17 @@
       const v = shot && shot[2] === "Smash" && r.speed[shot[0]];
       $("stroke").textContent = shot
         ? shot[2] +
+          (!sh && shot[0] === 20451
+            ? " · Farhan · tentative"
+            : !sh && shot[0] === 20457
+              ? " · Antonsen won the point · 1–2"
+              : "") +
           (v
-            ? " · ≈" + v.kmh + " km/h over first 0.30 s"
+            ? " · ≈" +
+              v.startKmh +
+              " km/h modeled start · " +
+              v.kmh +
+              " km/h average over 0.30 s"
             : shot[2] === "Smash"
               ? " · Speed unavailable"
               : "")
@@ -624,6 +643,17 @@
         choose(o.a, o.s[0]);
       }
     };
+    if (!sh) {
+      $("netReview").hidden = false;
+      $("netReview").onclick = () => {
+        $("filters").selectedIndex = 0;
+        choose(
+          data[2],
+          20451,
+          data[2].shots.find((s) => s[0] === 20451),
+        );
+      };
+    }
     $("feature").textContent = sh ? "Defend · 3:30.37" : "Check 10:46.00";
     $("feature").onclick = () => {
       $("filters").selectedIndex = 0;
@@ -653,7 +683,7 @@
         new Blob(
           [
             [
-              "game,point,start_s,end_s,label,edited,mean_first_300ms_kmh,scenario_low_kmh,scenario_high_kmh",
+              "game,point,start_s,end_s,label,edited,mean_first_300ms_kmh,scenario_low_kmh,scenario_high_kmh,model_start_kmh,start_scenario_low_kmh,start_scenario_high_kmh",
               ...list.map(({ a, s }) =>
                 [
                   a.game,
@@ -662,7 +692,14 @@
                   (s[1] / 30).toFixed(3),
                   s[2],
                   s[3] ? "yes" : "no",
-                  ...["kmh", "low", "high"].map((k) =>
+                  ...[
+                    "kmh",
+                    "low",
+                    "high",
+                    "startKmh",
+                    "startLow",
+                    "startHigh",
+                  ].map((k) =>
                     s[2] === "Smash" ? (a.speed[s[0]]?.[k] ?? "") : "",
                   ),
                 ].join(","),

@@ -46,6 +46,7 @@ EDITS = {
         "Defend": [
             19389,
             20402,
+            20457,
             22187,
             22290,
             28487,
@@ -74,6 +75,7 @@ EDITS = {
             94679,
         ],
         "Exclude": [18763, 41744, 53065],
+        "Net kill": [20451],
         "Clear": [42903],
         "Drop shot": [25101, 53174, 66703, 82293],
         "Net shot": [31483],
@@ -112,6 +114,7 @@ def estimate(c, pts, f, b, sh):
     ):
         return None
     speeds = [v]
+    starts = [initial]
     for length, height, delta in [
         (4, 2.55, -1),
         (4, 3.15, 1),
@@ -125,11 +128,17 @@ def estimate(c, pts, f, b, sh):
         dt = delta / (30 if sh else 25)
         ts = t * (1 + dt / t[-1])
         # A duration perturbation changes the time spanned by the same image samples.
-        speeds.append(fit(c, ts, xy, length, height, near)[0])
+        scenario = fit(c, ts, xy, length, height, near)
+        speeds.append(scenario[0])
+        starts.append(scenario[-1])
     if max(speeds) - min(speeds) > v * 0.55:
         return None
     return dict(
         end=b,
+        startKmh=round(initial),
+        startLow=int(np.floor(min(starts))),
+        startHigh=int(np.ceil(max(starts))),
+        firstGapMs=round(1000 * t[1]),
         kmh=round(v),
         low=int(np.floor(min(speeds))),
         high=int(np.ceil(max(speeds))),
@@ -159,6 +168,9 @@ def correct(data, name):
             )
             f, b = move.get(f, f), move.get(b, b)
             # Avoid classifying a second contact from a spurious track on the shirt.
+            # Farhan's net attack, Antonsen's block, then a floor bounce.
+            if not sh and f == 20493:
+                continue
             if sh and f == 6320:
                 continue
             if sh and f == 6311:

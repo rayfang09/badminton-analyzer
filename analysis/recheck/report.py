@@ -92,7 +92,11 @@ def export(name, out, source=None):
                     round(a / 30, 4),
                     round(b / 30, 4),
                     k,
-                    "user correction" if sh and a == 6311 else "provisional",
+                    "user correction"
+                    if sh and a == 6311
+                    else "reviewed estimate"
+                    if not sh and a in (20451, 20457)
+                    else "provisional",
                     observed,
                     counts[2],
                     counts[3],
@@ -101,7 +105,7 @@ def export(name, out, source=None):
             )
     save(
         "smash-speed",
-        "game,point,start_frame,start_s,fit_end_frame,mean_first_300ms_kmh,scenario_low_kmh,scenario_high_kmh,distinct_samples,rms_px,status",
+        "game,point,start_frame,start_s,fit_end_frame,mean_first_300ms_kmh,scenario_low_kmh,scenario_high_kmh,distinct_samples,rms_px,model_start_kmh,start_scenario_low_kmh,start_scenario_high_kmh,first_interval_ms,status",
         [
             [
                 r["game"],
@@ -110,7 +114,18 @@ def export(name, out, source=None):
                 round(a / 30, 4),
                 *[
                     r["speed"].get(a, {}).get(key, "")
-                    for key in ("end", "kmh", "low", "high", "samples", "rms")
+                    for key in (
+                        "end",
+                        "kmh",
+                        "low",
+                        "high",
+                        "samples",
+                        "rms",
+                        "startKmh",
+                        "startLow",
+                        "startHigh",
+                        "firstGapMs",
+                    )
                 ],
                 "model estimate" if a in r["speed"] else "unavailable",
             ]
