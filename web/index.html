@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101419" />
+    <title>ShuttleScope · Match review</title>
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="192.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <strong class="brand"
+          ><svg width="34" height="34" viewBox="0 0 40 40" fill="#c2fa69">
+            <g transform="rotate(38 20 20)">
+              <path
+                d="M7 6h7l3 19h-4zM16 6h8l-2 19h-4zM26 6h7l-6 19h-4zM13 27h14a7 7 0 0 1-14 0"
+              />
+            </g></svg
+          >ShuttleScope</strong
+        ><button id="help">How to use</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row intro">
+        <div>
+          <small id="badge">SAMPLE SESSION</small>
+          <h1 id="title">Practice rally</h1>
+        </div>
+        <button class="primary" id="importBtn">＋ Import video</button
+        ><input id="file" type="file" accept="video/*" hidden />
+      </div>
+      <div class="layout">
+        <section class="viewer">
+          <div id="screen">
+            <video muted playsinline preload="auto"></video
+            ><canvas width="800" height="450"></canvas>
+          </div>
+          <div class="controls">
+            <input
+              id="seek"
+              type="range"
+              aria-label="Video position"
+              value="0"
+              step=".001"
+              min="0"
+              max="10"
+            />
+            <div class="row">
+              <div>
+                <button id="play" aria-label="Play or pause">▶</button>
+                <output id="time"></output>
+              </div>
+              <label
+                ><input id="trail" type="checkbox" checked /> Trajectory</label
+              >
+            </div>
+          </div>
+          <div id="tools" hidden>
+            <div class="bar">
+              <button id="calibrate">Set scale</button
+              ><button id="scan" class="primary">Scan match</button
+              ><button id="manual">+ Mark shot</button>
+            </div>
+            <div id="measure" hidden>
+              Distance
+              <input
+                id="meters"
+                type="number"
+                min=".01"
+                step=".01"
+                value="13.4"
+                aria-label="Known distance in meters"
+              />
+              m <button id="apply">Apply scale</button>
+            </div>
+            <div id="mark" hidden>
+              <button id="back">− 33 ms</button>
+              <button id="next">+ 33 ms</button>
+              <select id="kind" aria-label="Shot type"></select>
+              <button id="save">Save shot</button>
+            </div>
+            <button id="cancel" hidden>Cancel</button>
+          </div>
+          <p id="status" role="status">
+            Simulated rally · Import a side-view video to analyze your game.
+          </p>
+        </section>
+        <aside>
+          <section class="peak">
+            <small>FASTEST SMASH</small>
+            <div><b id="speed"></b> km/h</div>
+            <button id="jump"></button>
+          </section>
+          <section class="stats">
+            <div class="row">
+              <h2>Shot breakdown</h2>
+              <span id="total"></span>
+            </div>
+            <div id="chart"></div>
+          </section>
+        </aside>
+      </div>
+      <section class="log">
+        <div class="row">
+          <h2>Shot log</h2>
+          <button id="export">Export CSV</button>
+        </div>
+        <p>
+          Tap a time to jump to a shot. Mark mistakes separately so they still
+          count toward each shot type.
+        </p>
+        <div id="events"></div>
+      </section>
+      <footer>
+        ShuttleScope &nbsp; / &nbsp; v0.1.0 &nbsp; · &nbsp; Videos stay on this
+        device
+      </footer>
+    </main>
+    <dialog>
+      <h2>Review a match</h2>
+      <p>
+        1. Import normal-speed footage from a stationary side camera. Use a dark
+        background and a visible white shuttle. Keep the full court in frame.
+      </p>
+      <p>
+        2. Set scale by tapping two points at the shuttle’s depth. Enter their
+        actual distance in meters. For a full side view, use the two baselines
+        (13.4 m).
+      </p>
+      <p>
+        3. Scan with this tab open. The experimental tracker looks for bright
+        moving objects. Check suggested shots for missed or false detections.
+        Adjust labels, remove bad tracks and mark mistakes yourself.
+      </p>
+      <p>
+        4. To add a shot, pause at contact, choose Mark shot and tap the
+        shuttle. Step forward and tap again. Add more points for a longer trail.
+      </p>
+      <p>
+        Speeds estimate early flight in the image plane. Perspective, blur, slow
+        motion and dropped frames can distort results. Export before closing or
+        switching videos.
+      </p>
+      <p>
+        On HTTPS, use your phone browser’s Add to Home Screen or Install app
+        option.
+      </p>
+      <form method="dialog"><button class="primary">Got it</button></form>
+    </dialog>
+    <script src="engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
