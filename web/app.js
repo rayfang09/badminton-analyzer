@@ -2,8 +2,27 @@ const $ = (id) => document.getElementById(id),
   video = document.querySelector("video"),
   canvas = document.querySelector("canvas"),
   ctx = canvas.getContext("2d");
-const types = ["Smash", "Drive", "Clear", "Net", "Other"],
-  colors = ["#c2fa69", "#88caff", "#bc9aff", "#65e2ce", "#b7bec5", "#ff907e"];
+const types = [
+    "Smash",
+    "Drive",
+    "Clear",
+    "Net shot",
+    "Drop shot",
+    "Net lift",
+    "Net kill",
+    "Other",
+  ],
+  colors = [
+    "#c2fa69",
+    "#88caff",
+    "#bc9aff",
+    "#65e2ce",
+    "#f9c97a",
+    "#77d3ee",
+    "#ff9bbb",
+    "#b7bec5",
+    "#ff907e",
+  ];
 const options = types.map((t) => "<option>" + t + "</option>").join("");
 $("kind").innerHTML = options;
 let raf;
@@ -35,8 +54,8 @@ function sample() {
     "Clear",
     "Smash",
     "Drive",
-    "Net",
-    "Net",
+    "Net shot",
+    "Net shot",
     "Clear",
     "Drive",
     "Smash",
@@ -47,12 +66,12 @@ function sample() {
         Smash: i === 0 ? 0.19 : 0.26,
         Clear: 1.25,
         Drive: 0.56,
-        Net: 0.62,
+        "Net shot": 0.62,
       }[type],
       path = [];
     for (let j = 0; j <= 24; j++) {
       const u = j / 24,
-        x = type === "Net" ? 315 + 170 * u : 110 + 580 * u;
+        x = type === "Net shot" ? 315 + 170 * u : 110 + 580 * u;
       const y =
         type === "Clear"
           ? 270 - 220 * 4 * u * (1 - u)
@@ -246,11 +265,12 @@ function render() {
   $("chart").replaceChildren();
   const rows = [...types, "Mistakes"].map((label, i) => ({
     label,
-    n: shots.filter((s) => (i === 5 ? s.error : s.type === label)).length,
+    n: shots.filter((s) => (label === "Mistakes" ? s.error : s.type === label))
+      .length,
   }));
   const max = Math.max(1, ...rows.map((r) => r.n));
   rows.forEach(({ label, n }, i) => {
-    if (i === 4 && !n) return;
+    if (label === "Other" && !n) return;
     $("chart").insertAdjacentHTML(
       "beforeend",
       '<div class="item"><div class="row">' +

@@ -14,7 +14,7 @@ test("Rank early speeds independently of late deceleration", () => {
 test("Recognize clear, net and drive geometry", () => {
   for (const [x, y, label] of [
     [300, -120, "Clear"],
-    [90, 3, "Net"],
+    [90, 3, "Net shot"],
     [350, 0, "Drive"],
   ]) {
     assert.equal(

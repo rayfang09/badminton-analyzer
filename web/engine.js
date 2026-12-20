@@ -17,7 +17,7 @@ const Engine = (() => {
       rise = (a.y - Math.min(...path.map((p) => p.y))) * scale;
     if (speed(path, scale) > 75 && vy > d * 0.15 && rise < 0.6) return "Smash";
     if (rise > 1.35 || vy < -1.25) return "Clear";
-    if (d < 3.2) return "Net";
+    if (d < 3.2) return "Net shot";
     return "Drive";
   }
   // Connected components of new bright, low-chroma pixels. Suppress stationary lines.

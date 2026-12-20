@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>ShuttleScope · Tracking review</title
+  ><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #0c1218;
+      color: #f1f5f8;
+      font: 16px/1.45 system-ui;
+      max-width: 1250px;
+      margin: auto;
+      padding: 22px 3%;
+      color-scheme: dark;
+      --lime: #c1f978;
+      --muted: #a8b9c9;
+    }
+    header,
+    .row,
+    .bar {
+      display: flex;
+      gap: 9px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: bold;
+      font-size: 20px;
+      border-bottom: 1px solid #293745;
+      padding-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 36px);
+      letter-spacing: -1px;
+      margin: 14px 0 0;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+    p,
+    footer {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 8px 0 12px;
+    }
+    button,
+    select,
+    .file {
+      border-radius: 9px;
+      background: #24313f;
+      border: 1px solid #394957;
+      color: white;
+      cursor: pointer;
+      padding: 9px 11px;
+      font: 600 14px system-ui;
+    }
+    .file,
+    .active {
+      color: #101920;
+      background: var(--lime);
+    }
+    button:hover {
+      border-color: var(--lime);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr;
+      gap: 16px;
+    }
+    section {
+      padding: 16px;
+      min-width: 0;
+      border-radius: 16px;
+      background: #18222d;
+      border: 1px solid #2a3946;
+    }
+    #screen {
+      aspect-ratio: 854/480;
+      position: relative;
+      margin: 12px -16px;
+      background: #0d171e;
+    }
+    video,
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      pointer-events: none;
+    }
+    #time {
+      width: 100%;
+      accent-color: var(--lime);
+    }
+    .bar {
+      justify-content: start;
+    }
+    .lime {
+      color: var(--lime);
+    }
+    .amber {
+      color: #ffd379;
+    }
+    #clock {
+      font: 15px monospace;
+    }
+    #quality {
+      font-size: 13px;
+    }
+    #items {
+      max-height: 430px;
+      overflow: auto;
+    }
+    .entry {
+      padding: 9px 0;
+      border-top: 1px solid #314354;
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .entry select {
+      width: 100%;
+      min-width: 0;
+    }
+    #filters {
+      margin: 11px 0;
+      width: 100%;
+    }
+    #map {
+      display: flex;
+      height: 10px;
+      gap: 1px;
+      margin-top: 10px;
+    }
+    #map i {
+      flex: 1;
+    }
+    #stats > div {
+      display: flex;
+      gap: 8px;
+      margin: 7px 0;
+      align-items: center;
+      font-size: 14px;
+    }
+    #stats span {
+      width: 80px;
+    }
+    #stats i {
+      background: #8dc6ff;
+      height: 8px;
+      border-radius: 4px;
+    }
+    .wide {
+      grid-column: 1/-1;
+    }
+    #points {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+    }
+    #points small {
+      font-weight: 400;
+      display: block;
+    }
+    #points button {
+      padding: 6px;
+    }
+    label {
+      font-size: 14px;
+    }
+    #name {
+      letter-spacing: -1px;
+    }
+    footer {
+      margin: 14px 0;
+    }
+    a {
+      color: var(--lime);
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      #points {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      #items {
+        max-height: 220px;
+      }
+      body {
+        padding: 12px 3%;
+      }
+      button,
+      select {
+        padding: 8px;
+      }
+    }
+  </style>
+  <header>
+    <span id="name"><span class="lime">◩</span> ShuttleScope</span
+    ><label class="file"
+      >Open original MP4<input hidden id="file" type="file" accept="video/mp4"
+    /></label>
+  </header>
+  <h1 id="title"></h1>
+  <p id="sub"></p>
+  <main>
+    <section>
+      <div class="row">
+        <h2 id="point"></h2>
+        <span id="quality"></span>
+      </div>
+      <div id="screen">
+        <video muted playsinline preload="metadata"></video
+        ><canvas width="854" height="480"></canvas>
+      </div>
+      <div id="map"></div>
+      <input type="range" min="0" id="time" step="1" aria-label="Frame" />
+      <div class="bar">
+        <button class="active" id="play">Play</button
+        ><button id="prev" aria-label="Previous frame">−1</button
+        ><button id="next" aria-label="Next frame">+1</button
+        ><span id="clock"></span
+        ><select id="rate" aria-label="Speed">
+          <option value=".25">¼×</option>
+          <option value=".5" selected>½×</option>
+          <option value="1">1×</option></select
+        ><label><input type="checkbox" checked id="trail" /> Trail</label
+        ><label><input type="checkbox" id="auto" /> Next point</label>
+      </div>
+      <p id="note"></p>
+      <div class="bar">
+        <button id="feature"></button><button id="gap">Next gap</button>
+      </div>
+      <p>
+        <span class="lime">● Both passes agree</span> ·
+        <span style="color: #91cfff">● One pass selected</span> ·
+        <span class="amber">● Interpolated</span> · Grey marks missing frames.
+        The trail fades after the last observation.
+      </p>
+    </section>
+    <section>
+      <h2>Shot review</h2>
+      <select id="filters" aria-label="Review filter"></select>
+      <p id="count"></p>
+      <div id="items"></div>
+      <p>
+        Pick a time to replay. Edit a suggestion to update the chart. Changes
+        last until you close this page.
+      </p>
+      <button id="save">Export shot log</button>
+    </section>
+    <section>
+      <h2>Point index</h2>
+      <p>Score after each point, in the player order above.</p>
+      <div id="points"></div>
+    </section>
+    <section>
+      <h2>Suggested shot types</h2>
+      <div id="stats"></div>
+      <p id="other"></p>
+    </section>
+  </main>
+  <footer>
+    Review windows cover selected rally footage. They may omit serves, camera
+    cuts and shots outside the frame. Counts are proposals from changes in the
+    shuttle’s projected direction. One stroke can split into multiple tracks, or
+    several can merge. Net kills and steep smashes are especially difficult to
+    separate. No physical speed or fault attribution is inferred. Your MP4 stays
+    local.
+  </footer>
+  <script>
+    const data = __DATA__,
+      local = __LOCAL__,
+      sh = data.length === 49;
+    const $ = (id) => document.getElementById(id),
+      v = document.querySelector("video"),
+      ctx = document.querySelector("canvas").getContext("2d"),
+      types = [
+        "Clear",
+        "Drop shot",
+        "Smash",
+        "Drive",
+        "Net shot",
+        "Net lift",
+        "Net kill",
+        "Uncertain",
+        "Opening / partial",
+        "Exclude",
+      ];
+    const colors = ["#c1f978", "#91cfff", "#ffd379", "#485567"];
+    let r,
+      frame,
+      ready = false,
+      running = false,
+      anchor = 0,
+      init,
+      source,
+      chosen;
+    let list = data.flatMap((a) => a.shots.map((s) => ({ a, s })));
+    const gaps = [];
+    for (let a of data)
+      for (let i = 0; i < a.pts.length; i++) {
+        if (a.pts[i]) continue;
+        let j = i;
+        while (!a.pts[j + 1] && j + 1 < a.pts.length) j++;
+        gaps.push({ a, s: [a.start + i, a.start + j, "Gap"] });
+        i = j;
+      }
+    const fmt = (f) =>
+      Math.floor(f / 1800) +
+      ":" +
+      ((f % 1800) / 30).toFixed(2).padStart(5, "0");
+    const label = (a) => (sh ? "" : "G" + a.game + " · ") + "Point " + a.no;
+    $("title").textContent = sh
+      ? "Kento Momota vs Ye Zhouyang"
+      : "Alwi Farhan vs Anders Antonsen";
+    const points = data.flatMap((a) => a.pts);
+    $("sub").textContent =
+      (sh ? "Shanghai Open · 31–18" : "World Tour Finals · 9–21, 9–21") +
+      "   /   " +
+      data.length +
+      " points   /   " +
+      points.filter((p) => p && p[2] < 2).length.toLocaleString("en") +
+      " detected positions   /   " +
+      points.filter((p) => p?.[2] === 2).length +
+      " interpolations   /   " +
+      points.filter((p) => !p).length +
+      " missing frames";
+    for (let k of ["This point", "All gaps", ...types])
+      $("filters").add(new Option(k, k));
+    function draw() {
+      ctx.clearRect(0, 0, 854, 480);
+      if (!ready) {
+        const top = sh ? 181 : 228,
+          bottom = sh ? 416 : 440;
+        ctx.fillStyle = "#174a46";
+        ctx.strokeStyle = "#a4c7c2";
+        ctx.beginPath();
+        ctx.moveTo(250, top);
+        ctx.lineTo(595, top);
+        ctx.lineTo(680, bottom);
+        ctx.lineTo(170, bottom);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#c2d0dc";
+        ctx.font = "16px system-ui";
+        ctx.fillText("SCHEMATIC · OPEN THE MP4 FOR VIDEO", 24, 38);
+      }
+      const i = frame - r.start,
+        p = r.pts[i],
+        k = p ? p[2] : 3;
+      if ($("trail").checked) {
+        let a = null;
+        for (let j = Math.max(0, i - 15); j <= i; j++) {
+          let b = r.pts[j];
+          if (!b) {
+            a = null;
+            continue;
+          }
+          ctx.globalAlpha = 1 - (i - j) / 16;
+          ctx.strokeStyle = colors[b[2]];
+          ctx.lineWidth = 3;
+          if (a) {
+            ctx.beginPath();
+            ctx.moveTo(a[0], a[1]);
+            ctx.lineTo(b[0], b[1]);
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(b[0], b[1], j === i ? 8 : 2, 0, 7);
+          ctx.stroke();
+          a = b;
+        }
+        ctx.globalAlpha = 1;
+      }
+      $("quality").textContent = [
+        "Both passes agree",
+        "Single-pass estimate",
+        "Interpolated",
+        "No detection",
+      ][k];
+      $("quality").style.color = k === 3 ? "#c5cdd6" : colors[k];
+      $("clock").textContent = fmt(frame);
+      $("time").value = i;
+    }
+    function pause() {
+      running = false;
+      v.pause();
+      $("play").textContent = "Play";
+    }
+    function seek(f) {
+      pause();
+      frame = Math.min(r.start + r.pts.length - 1, Math.max(r.start, f));
+      if (ready) v.currentTime = (frame + 0.15) / 30;
+      draw();
+    }
+    function play() {
+      if (frame >= r.start + r.pts.length - 1) seek(r.start);
+      running = true;
+      anchor = performance.now();
+      init = frame;
+      $("play").textContent = "Pause";
+      if (ready) {
+        v.playbackRate = +$("rate").value;
+        v.play().catch(pause);
+      }
+    }
+    function animate(now) {
+      if (running) {
+        const t = ready
+          ? Math.floor(v.currentTime * 30)
+          : init + Math.floor((now - anchor) * 0.03 * +$("rate").value);
+        if (t >= r.start + r.pts.length) {
+          seek(r.start + r.pts.length - 1);
+          if ($("auto").checked && r !== data.at(-1)) {
+            choose(data[data.indexOf(r) + 1]);
+            play();
+          }
+        } else if (t >= r.start && t !== frame) {
+          frame = t;
+          draw();
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    function stats() {
+      let a = types.map((k) => list.filter((o) => o.s[2] === k).length),
+        max = Math.max(1, ...a.slice(0, 7));
+      $("stats").innerHTML = types
+        .slice(0, 7)
+        .map(
+          (k, i) =>
+            "<div><span>" +
+            k +
+            '</span><i style="width:' +
+            (a[i] * 48) / max +
+            '%"></i>' +
+            a[i] +
+            "</div>",
+        )
+        .join("");
+      $("other").textContent =
+        a[7] +
+        " uncertain · " +
+        a[8] +
+        " opening or partial · " +
+        a[9] +
+        " excluded";
+    }
+    function log() {
+      const k = $("filters").value,
+        z =
+          k === "All gaps"
+            ? gaps
+            : list.filter((o) =>
+                k === "This point" ? o.a === r : o.s[2] === k,
+              );
+      $("count").textContent =
+        z.length +
+        " entries · " +
+        (k === "This point" ? label(r) : "Full match");
+      const box = $("items");
+      box.replaceChildren();
+      for (const { a, s } of z) {
+        const b = document.createElement("button"),
+          row = document.createElement("div");
+        row.className = "entry";
+        b.textContent = fmt(s[0]);
+        if (chosen === s) b.className = "active";
+        b.onclick = () => {
+          const y = box.scrollTop;
+          choose(a, s[0], s);
+          box.scrollTop = y;
+        };
+        row.append(b);
+        if (s[2] === "Gap")
+          row.append(label(a) + " · " + (s[1] - s[0] + 1) + " frames");
+        else {
+          let sel = document.createElement("select");
+          sel.setAttribute("aria-label", "Suggested stroke at " + fmt(s[0]));
+          for (let t of types) sel.add(new Option(t, t));
+          sel.value = s[2];
+          sel.onchange = () => {
+            s[2] = sel.value;
+            s[3] = true;
+            stats();
+            if (k !== "This point") log();
+          };
+          row.append(sel);
+        }
+        box.append(row);
+      }
+    }
+    function choose(a, f = a.start, s = null) {
+      r = a;
+      chosen = s;
+      $("point").textContent = label(a) + "   /   " + a.score.join("–");
+      $("time").max = a.pts.length - 1;
+      $("map").innerHTML = a.pts
+        .map((p) => '<i style="background:' + colors[p ? p[2] : 3] + '"></i>')
+        .join("");
+      $("points").replaceChildren();
+      for (let b of data) {
+        let button = document.createElement("button");
+        button.innerHTML =
+          "<small>" +
+          (sh ? "" : b.game + " · ") +
+          b.no +
+          "</small>" +
+          b.score.join("–");
+        button.onclick = () => {
+          $("filters").selectedIndex = 0;
+          choose(b);
+        };
+        button.className = a === b ? "active" : "";
+        $("points").append(button);
+      }
+      seek(f);
+      log();
+    }
+    $("gap").onclick = () => {
+      let o = gaps.find((g) => g.s[0] > frame) || gaps[0];
+      if (o) {
+        $("filters").selectedIndex = 0;
+        choose(o.a, o.s[0]);
+      }
+    };
+    $("feature").textContent = sh ? "Opening rally" : "Check 10:46.00";
+    $("feature").onclick = () => {
+      $("filters").selectedIndex = 0;
+      sh ? choose(data[0]) : choose(data[1], 19380);
+    };
+    $("play").onclick = () => (running ? pause() : play());
+    $("next").onclick = () => seek(frame + 1);
+    $("prev").onclick = () => seek(frame - 1);
+    $("filters").onchange = log;
+    $("trail").onchange = draw;
+    $("time").oninput = (e) => seek(r.start + Number(e.target.value));
+    $("rate").onchange = () => {
+      if (running) {
+        pause();
+        play();
+      }
+    };
+    $("save").onclick = () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            [
+              "game,point,start_s,end_s,label,edited",
+              ...list.map(({ a, s }) =>
+                [
+                  a.game,
+                  a.no,
+                  (s[0] / 30).toFixed(3),
+                  (s[1] / 30).toFixed(3),
+                  s[2],
+                  s[3] ? "yes" : "no",
+                ].join(","),
+              ),
+            ].join("\n"),
+          ],
+          { type: "text/csv" },
+        ),
+      );
+      a.download = (sh ? "Shanghai" : "Finals") + "-review.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+    function disconnected() {
+      pause();
+      ready = false;
+      $("note").textContent =
+        "Open the original " +
+        (sh ? "25:00" : "65:30") +
+        " MP4 for synchronized replay.";
+      draw();
+    }
+    v.onloadedmetadata = () => {
+      if (
+        Math.abs(v.duration - (sh ? 1500.52 : 3930.07)) > 1 ||
+        v.videoWidth !== 854 ||
+        v.videoHeight !== 480
+      ) {
+        v.removeAttribute("src");
+        v.load();
+        disconnected();
+        return;
+      }
+      ready = true;
+      $("note").textContent =
+        "Local MP4 connected · 30 fps · Use −1 and +1 for frame review.";
+      seek(frame);
+    };
+    v.onerror = disconnected;
+    $("file").onchange = (e) => {
+      let f = e.target.files[0];
+      if (!f) return;
+      disconnected();
+      if (source) URL.revokeObjectURL(source);
+      v.src = source = URL.createObjectURL(f);
+    };
+    stats();
+    $("feature").click();
+    disconnected();
+    if (local && location.protocol === "file:") v.src = local;
+    requestAnimationFrame(animate);
+  </script>
+</html>

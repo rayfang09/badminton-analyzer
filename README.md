@@ -26,3 +26,7 @@ Open this folder in VS Code. Run node --test with Node 20+ for deterministic geo
 ## Broadcast review
 
 The separate [offline match analysis](analysis/) reproduces the Farhan–Antonsen case study from the original local MP4. It uses match-specific camera and timing annotations. It does not modify the live browser scanner.
+
+## Two-pass tracking audit
+
+See [the two-match review](analysis/recheck/) for the GPU-based offline workflow and editable replay reports. The independent browser scanner has seven selectable shot types plus Other. Its automatic suggestions remain limited to Smash, Drive, Clear and Net shot.
