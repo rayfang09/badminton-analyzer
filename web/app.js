@@ -10,6 +10,7 @@ const types = [
     "Drop shot",
     "Net lift",
     "Net kill",
+    "Defend",
     "Other",
   ],
   colors = [
@@ -20,6 +21,7 @@ const types = [
     "#f9c97a",
     "#77d3ee",
     "#ff9bbb",
+    "#a2e8fb",
     "#b7bec5",
     "#ff907e",
   ];

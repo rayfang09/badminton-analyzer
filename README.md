@@ -29,4 +29,4 @@ The separate [offline match analysis](analysis/) reproduces the Farhan–Antonse
 
 ## Two-pass tracking audit
 
-See [the two-match review](analysis/recheck/) for the GPU-based offline workflow and editable replay reports. The independent browser scanner has seven selectable shot types plus Other. Its automatic suggestions remain limited to Smash, Drive, Clear and Net shot.
+See [the two-match review](analysis/recheck/) for the GPU-based offline workflow and editable replay reports. The independent browser scanner has eight selectable shot types plus Other. It suggests Smash, Drop shot, Drive, Clear or Net shot from calibrated side views. Defend, Net lift and Net kill require manual selection in that scanner. The match-specific speed comparison lives in the offline reports.

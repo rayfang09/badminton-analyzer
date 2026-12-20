@@ -48,3 +48,17 @@ test("Stationary white lines ignored, moving object tracked once", () => {
   assert.equal(results[0].type, "Smash");
   assert.equal(Math.round(E.speed(results[0].path, 0.05)), 116);
 });
+test("Distinguish soft descent, ambiguous descent and flat drive", () => {
+  const label = (y, t) =>
+    E.classify(
+      [
+        { x: 0, y: 0, t: 0 },
+        { x: 300, y, t },
+      ],
+      0.02,
+    );
+  assert.equal(label(100, 0.6), "Drop shot");
+  assert.equal(label(100, 0.3), "Other");
+  assert.equal(label(8, 0.28), "Drive");
+  assert.equal(label(100, 0.18), "Smash");
+});

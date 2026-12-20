@@ -15,10 +15,17 @@ const Engine = (() => {
       d = distance(a, b) * scale;
     const vy = (b.y - a.y) * scale,
       rise = (a.y - Math.min(...path.map((p) => p.y))) * scale;
-    if (speed(path, scale) > 75 && vy > d * 0.15 && rise < 0.6) return "Smash";
+    // Calibrated side views only. A steep descent alone also fits a soft drop.
+    const early = speed(path, scale);
+    if (!early) return "Other";
+    const descending = vy > d * 0.18 && rise < 0.6;
+    if (descending && early > 85 && d >= 2) return "Smash";
+    if (descending && early < 65 && d >= 3.2 && b.t - a.t >= 0.35)
+      return "Drop shot";
     if (rise > 1.35 || vy < -1.25) return "Clear";
     if (d < 3.2) return "Net shot";
-    return "Drive";
+    if (Math.abs(vy) < 0.16 * d && rise < 0.7 && early >= 32) return "Drive";
+    return "Other";
   }
   // Connected components of new bright, low-chroma pixels. Suppress stationary lines.
   function targets(data, previous, w, h) {

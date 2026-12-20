@@ -1,4 +1,4 @@
-const cache = "shuttlescope-0.2.0";
+const cache = "shuttlescope-0.2.1";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

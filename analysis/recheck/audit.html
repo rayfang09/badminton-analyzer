@@ -210,6 +210,37 @@
   </header>
   <h1 id="title"></h1>
   <p id="sub"></p>
+  <section style="margin-bottom: 16px">
+    <div class="row">
+      <div>
+        <h2>Smash speed <span class="lime">· first 0.30 s</span></h2>
+        <div id="best" style="font-size: 24px; font-weight: bold"></div>
+      </div>
+      <select
+        id="rank"
+        style="max-width: 100%"
+        aria-label="Compare estimated smashes"
+      ></select
+      ><button id="jump" class="active">Review smash</button>
+    </div>
+    <p id="sample"></p>
+    <details>
+      <summary>How reliable are these speeds?</summary>
+      <p>
+        The model uses court lines and posts to estimate perspective. It fits a
+        3D flight with gravity, estimated contact height, court depth and air
+        resistance. Only detected positions enter the fit. Repeated Finals
+        frames share one time. Speeds average the first 300 ms from the selected
+        frame. Racket contact can fall between frames.
+      </p>
+      <p>
+        Ranges show sensitivity to a one-frame timing change, assumed height and
+        drag. Camera error, misidentification and unknown depth can widen them.
+        Overlapping ranges leave the order unresolved. These comparisons exclude
+        unreviewed attacks and cannot establish a match record or launch speed.
+      </p>
+    </details>
+  </section>
   <main>
     <section>
       <div class="row">
@@ -234,6 +265,7 @@
         ><label><input type="checkbox" checked id="trail" /> Trail</label
         ><label><input type="checkbox" id="auto" /> Next point</label>
       </div>
+      <div class="lime" id="stroke"></div>
       <p id="note"></p>
       <div class="bar">
         <button id="feature"></button><button id="gap">Next gap</button>
@@ -272,8 +304,8 @@
     cuts and shots outside the frame. Counts are proposals from changes in the
     shuttle’s projected direction. One stroke can split into multiple tracks, or
     several can merge. Net kills and steep smashes are especially difficult to
-    separate. No physical speed or fault attribution is inferred. Your MP4 stays
-    local.
+    separate. Speed estimates cover selected smashes only. No fault attribution
+    is inferred. Your MP4 stays local.
   </footer>
   <script>
     const data = __DATA__,
@@ -290,6 +322,7 @@
         "Net shot",
         "Net lift",
         "Net kill",
+        "Defend",
         "Uncertain",
         "Opening / partial",
         "Exclude",
@@ -389,6 +422,7 @@
       ][k];
       $("quality").style.color = k === 3 ? "#c5cdd6" : colors[k];
       $("clock").textContent = fmt(frame);
+      stroke();
       $("time").value = i;
     }
     function pause() {
@@ -431,11 +465,68 @@
       }
       requestAnimationFrame(animate);
     }
+    function compare() {
+      const rank = $("rank"),
+        old = rank.value;
+      rank.replaceChildren();
+      const smashes = list.filter((o) => o.s[2] === "Smash");
+      const ranked = smashes
+        .filter((o) => o.a.speed[o.s[0]])
+        .map(({ a, s }) => ({ a, s, ...a.speed[s[0]] }))
+        .sort((x, y) => y.kmh - x.kmh);
+      for (const x of ranked)
+        rank.add(new Option(fmt(x.s[0]) + " · ≈" + x.kmh + " km/h", x.s[0]));
+      if (ranked.some((x) => String(x.s[0]) === old)) rank.value = old;
+      $("jump").disabled = !ranked.length;
+      const show = () => {
+        const x = ranked[rank.selectedIndex];
+        $("best").textContent = x
+          ? "≈" + x.kmh + " km/h · " + fmt(x.s[0])
+          : "No eligible smashes";
+        $("sample").textContent = x
+          ? label(x.a) +
+            " · Model range " +
+            x.low +
+            "–" +
+            x.high +
+            " km/h · " +
+            x.samples +
+            " samples · " +
+            ranked.length +
+            " of " +
+            smashes.length +
+            " suggested smashes estimated · Sorted by estimated average"
+          : "";
+      };
+      rank.onchange = show;
+      show();
+      $("jump").onclick = () => {
+        const x = ranked[rank.selectedIndex];
+        if (!x) return;
+        $("filters").selectedIndex = 0;
+        choose(x.a, x.s[0], x.s);
+        $("screen").scrollIntoView({ block: "center" });
+      };
+    }
+    function stroke() {
+      const shot = r.shots.find((s) => s[0] <= frame && frame < s[1]);
+      const v = shot && shot[2] === "Smash" && r.speed[shot[0]];
+      $("stroke").textContent = shot
+        ? shot[2] +
+          (v
+            ? " · ≈" + v.kmh + " km/h over first 0.30 s"
+            : shot[2] === "Smash"
+              ? " · Speed unavailable"
+              : "")
+        : "";
+    }
     function stats() {
+      compare();
+      if (r) stroke();
       let a = types.map((k) => list.filter((o) => o.s[2] === k).length),
-        max = Math.max(1, ...a.slice(0, 7));
+        max = Math.max(1, ...a.slice(0, 8));
       $("stats").innerHTML = types
-        .slice(0, 7)
+        .slice(0, 8)
         .map(
           (k, i) =>
             "<div><span>" +
@@ -448,11 +539,11 @@
         )
         .join("");
       $("other").textContent =
-        a[7] +
-        " uncertain · " +
         a[8] +
-        " opening or partial · " +
+        " uncertain · " +
         a[9] +
+        " opening or partial · " +
+        a[10] +
         " excluded";
     }
     function log() {
@@ -533,10 +624,16 @@
         choose(o.a, o.s[0]);
       }
     };
-    $("feature").textContent = sh ? "Opening rally" : "Check 10:46.00";
+    $("feature").textContent = sh ? "Defend · 3:30.37" : "Check 10:46.00";
     $("feature").onclick = () => {
       $("filters").selectedIndex = 0;
-      sh ? choose(data[0]) : choose(data[1], 19380);
+      sh
+        ? choose(
+            data[1],
+            6311,
+            data[1].shots.find((s) => s[0] === 6311),
+          )
+        : choose(data[1], 19380);
     };
     $("play").onclick = () => (running ? pause() : play());
     $("next").onclick = () => seek(frame + 1);
@@ -556,7 +653,7 @@
         new Blob(
           [
             [
-              "game,point,start_s,end_s,label,edited",
+              "game,point,start_s,end_s,label,edited,mean_first_300ms_kmh,scenario_low_kmh,scenario_high_kmh",
               ...list.map(({ a, s }) =>
                 [
                   a.game,
@@ -565,6 +662,9 @@
                   (s[1] / 30).toFixed(3),
                   s[2],
                   s[3] ? "yes" : "no",
+                  ...["kmh", "low", "high"].map((k) =>
+                    s[2] === "Smash" ? (a.speed[s[0]]?.[k] ?? "") : "",
+                  ),
                 ].join(","),
               ),
             ].join("\n"),

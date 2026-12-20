@@ -1,4 +1,5 @@
 from review import *
+from correct import correct
 from itertools import groupby
 
 
@@ -6,6 +7,7 @@ def export(name, out, source=None):
     sh = name == "sh"
     title = "Shanghai" if sh else "Finals"
     data = process(name)
+    correct(data, name)
     assert len(data) == (49 if sh else 60)
     dest = Path(out)
     dest.mkdir(exist_ok=True)
@@ -67,9 +69,56 @@ def export(name, out, source=None):
                 )
         for a, b, k in r["shots"]:
             assert f <= a < b < f + len(p)
+            span = p[a - f : b - f + 1]
+            counts = collections.Counter(v[2] if v else 3 for v in span)
+            observed = counts[0] + counts[1]
+            flags = []
+            if observed < len(span) * 0.85:
+                flags.append("sparse detections")
+            if counts[3]:
+                flags.append("gap")
+            if counts[2]:
+                flags.append("interpolation")
+            if k == "Uncertain":
+                flags.append("unresolved stroke")
+            if k == "Smash" and a not in r["speed"]:
+                flags.append("no speed fit")
             strokes.append(
-                [g, n, a, b, round(a / 30, 4), round(b / 30, 4), k, "provisional"]
+                [
+                    g,
+                    n,
+                    a,
+                    b,
+                    round(a / 30, 4),
+                    round(b / 30, 4),
+                    k,
+                    "user correction" if sh and a == 6311 else "provisional",
+                    observed,
+                    counts[2],
+                    counts[3],
+                    " | ".join(flags),
+                ]
             )
+    save(
+        "smash-speed",
+        "game,point,start_frame,start_s,fit_end_frame,mean_first_300ms_kmh,scenario_low_kmh,scenario_high_kmh,distinct_samples,rms_px,status",
+        [
+            [
+                r["game"],
+                r["no"],
+                a,
+                round(a / 30, 4),
+                *[
+                    r["speed"].get(a, {}).get(key, "")
+                    for key in ("end", "kmh", "low", "high", "samples", "rms")
+                ],
+                "model estimate" if a in r["speed"] else "unavailable",
+            ]
+            for r in data
+            for a, b, k in r["shots"]
+            if k == "Smash"
+        ],
+    )
     save("positions", "game,point,frame,seconds,x_px,y_px,status", frame_rows)
     save(
         "points",
@@ -80,7 +129,7 @@ def export(name, out, source=None):
     )
     save(
         "shots",
-        "game,point,start_frame,end_frame,start_s,end_s,suggestion,status",
+        "game,point,start_frame,end_frame,start_s,end_s,suggestion,status,detected,interpolated,missing,review_flags",
         strokes,
     )
     save("gaps", "game,point,start_frame,end_frame,start_s,frames,duration_s", gaps)
@@ -98,7 +147,7 @@ def export(name, out, source=None):
         len(frame_rows),
         len(gaps),
         collections.Counter(r[-1] for r in frame_rows),
-        collections.Counter(r[-2] for r in strokes),
+        collections.Counter(r[6] for r in strokes),
     )
     if not sh:
         print("10:46", [row for row in frame_rows if row[2] == 19380], scores[1])
